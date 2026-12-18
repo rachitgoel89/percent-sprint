@@ -32,6 +32,7 @@ header{display:flex;align-items:center;gap:10px;padding:4px 2px 8px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .dots{display:flex;gap:7px}
 .dots i{width:13px;height:13px;border-radius:50%;background:var(--line);transition:background .3s}
+.dots i.w{width:9px;height:9px;align-self:center}.dots{flex-wrap:wrap;align-items:center}
 .dots i.ok{background:var(--mint)}.dots i.no{background:#c9b8d6}.dots i.now{outline:3px solid var(--coral);outline-offset:1px}
 .clock{font-weight:900;font-size:15px;color:var(--soft);display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
 .clock svg{width:18px;height:18px}
@@ -100,13 +101,13 @@ header{display:flex;align-items:center;gap:10px;padding:4px 2px 8px}
 <div id="ov"></div>
 <script>
 {
-const KEY='deskzero.v1', PER=15, TYPES=['A','B','C','D','E','F'];
-const TNAME={A:'percent of a number',B:'what percent',C:'new value after a change',D:'percent change',E:'stacked changes',F:'working backward'};
+const KEY='deskzero.v1', PER=30, RQ=10, WQ=3, TYPES=['A','B','C','D','E','F','G','H'];
+const TNAME={A:'percent of a number',B:'what percent',C:'new value after a change',D:'percent change',E:'stacked changes',F:'working backward',G:'fractions and percents',H:'small percents'};
 const CH=[
- {t:'Inbox avalanche',types:['A'],cap:{A:1},intro:'Monday. 100 unread emails, half of them from Larkfield Pharma. Time to dig Niki out.'},
- {t:'Project kickoff',types:['A','B'],intro:'Larkfield kicked off a new study. Sample counts and team capacity need checking.'},
- {t:'Budget season',types:['A','B','C','D'],intro:'A supplier raised reagent prices and Larkfield trimmed the budget. Numbers time.'},
- {t:'Scope juggle',types:['A','B','C','D','E'],intro:'Larkfield adds samples, then cuts, then adds again. Keep the scope straight.'},
+ {t:'Inbox avalanche',types:['A','G'],cap:{A:1,G:1},intro:'Monday. 100 unread emails, half of them from Larkfield Pharma. Time to dig Niki out.'},
+ {t:'Project kickoff',types:['A','B','G','H'],intro:'Larkfield kicked off a new study. Sample counts and team capacity need checking.'},
+ {t:'Budget season',types:['A','B','C','D','G','H'],intro:'A supplier raised reagent prices and Larkfield trimmed the budget. Numbers time.'},
+ {t:'Scope juggle',types:['A','B','C','D','E','G','H'],intro:'Larkfield adds samples, then cuts, then adds again. Keep the scope straight.'},
  {t:'Quarterly business review',types:TYPES,intro:'The review with Larkfield\'s VP is close. Know every number cold.'}];
 const WIN='Larkfield\'s VP loved the review. Niki got promoted and is off to the beach, and Sprout is in full bloom.';
 const LINES={5:['Flawless. Niki\'s manager said "nice work" in standup.','Five for five. Larkfield just replied with a thumbs up.'],4:['Strong day. Two fewer late nights this week.','Nearly perfect. The inbox is finally shrinking.'],3:['Solid progress. The pile is getting smaller.','Good day. Niki left the lab on time.'],2:['Tough day, but every miss comes back later as a quick win.'],1:['Rough one. The misses come back tomorrow, now with the shortcut in hand.'],0:['Everyone has a Monday. The shortcuts will stick.']};
@@ -133,71 +134,117 @@ const FRAC={5:'1/20',10:'1/10',20:'1/5',25:'1/4',50:'1/2',75:'3/4',12.5:'1/8',37
 
 // ---------- question generators ----------
 function choices(ans,cands){const out=[ans];for(const c of cands){if(out.length===3)break;if(c&&!out.includes(c))out.push(c)}return shuffle(out)}
-function tipA(p,N){const a=N*p/100,t=N/10;const m={10:`10% is ${N} with the decimal moved one place left: ${f(a)}.`,50:`50% is half: ${N} / 2 = ${f(a)}.`,25:`25% is a quarter: ${N} / 4 = ${f(a)}.`,20:`20% is 10% doubled: ${f(t)} x 2 = ${f(a)}.`,5:`5% is half of 10%: ${f(t)} / 2 = ${f(a)}.`,15:`10% is ${f(t)}, 5% is ${f(t/2)}, so 15% is ${f(a)}.`,35:`25% is ${f(N/4)}, 10% is ${f(t)}, together ${f(a)}.`,75:`75% is three quarters: (${N} / 4) x 3 = ${f(a)}.`,30:`10% is ${f(t)}, times 3 is ${f(a)}.`,40:`10% is ${f(t)}, times 4 is ${f(a)}.`,60:`10% is ${f(t)}, times 6 is ${f(a)}.`,12:`10% is ${f(t)}, 2% is ${f(N/50)}, together ${f(a)}.`,12.5:`12.5% is one eighth: ${N} / 8 = ${f(a)}.`,37.5:`37.5% is three eighths: (${N} / 8) x 3 = ${f(a)}.`,62.5:`62.5% is five eighths: (${N} / 8) x 5 = ${f(a)}.`,2.5:`2.5% is a quarter of 10%: ${f(t)} / 4 = ${f(a)}.`,17.5:`10% + 5% + 2.5% = ${f(t)} + ${f(t/2)} + ${f(t/4)} = ${f(a)}.`,7.5:`5% + 2.5% = ${f(t/2)} + ${f(t/4)} = ${f(a)}.`};return m[p]||`${p}% of ${N} = ${N} x ${p} / 100 = ${f(a)}.`}
+function tipA(p,N){const a=N*p/100,t=N/10;const m={10:`10% is ${N} with the decimal moved one place left: ${f(a)}.`,50:`50% is half: ${N} / 2 = ${f(a)}.`,25:`25% is a quarter: ${N} / 4 = ${f(a)}.`,20:`20% is 10% doubled: ${f(t)} x 2 = ${f(a)}.`,5:`5% is half of 10%: ${f(t)} / 2 = ${f(a)}.`,15:`10% is ${f(t)}, 5% is ${f(t/2)}, so 15% is ${f(a)}.`,35:`25% is ${f(N/4)}, 10% is ${f(t)}, together ${f(a)}.`,75:`75% is three quarters: (${N} / 4) x 3 = ${f(a)}.`,30:`10% is ${f(t)}, times 3 is ${f(a)}.`,40:`10% is ${f(t)}, times 4 is ${f(a)}.`,60:`10% is ${f(t)}, times 6 is ${f(a)}.`,12:`10% is ${f(t)}, 2% is ${f(N/50)}, together ${f(a)}.`,12.5:`12.5% is one eighth: ${N} / 8 = ${f(a)}.`,37.5:`37.5% is three eighths: (${N} / 8) x 3 = ${f(a)}.`,62.5:`62.5% is five eighths: (${N} / 8) x 5 = ${f(a)}.`,2.5:`2.5% is a quarter of 10%: ${f(t)} / 4 = ${f(a)}.`,17.5:`10% + 5% + 2.5% = ${f(t)} + ${f(t/2)} + ${f(t/4)} = ${f(a)}.`,7.5:`5% + 2.5% = ${f(t/2)} + ${f(t/4)} = ${f(a)}.`};m[1]=`1% moves the decimal two places left: ${f(a)}.`;return m[p]||`${p}% of ${N} = ${N} x ${p} / 100 = ${f(a)}.`}
 function ch3(ans,c){const o=[ans],slip={};for(const [v,t] of c){if(o.length===3)break;if(v&&!o.includes(v)){o.push(v);slip[v]=t}}return{o:shuffle(o),slip}}
+const gcd=(a,b)=>b?gcd(b,a%b):a;
 const G={
- A(L){const P={1:[10,50,25,20,5],2:[15,35,75,30,40,60,12],3:[12.5,37.5,2.5,17.5,62.5,7.5]}[L];
-  const C=[{u:'n',t:(p,N)=>`${p}% of ${N} assay plates failed QC. How many failed?`},{u:'$',t:(p,N)=>`${p}% of a $${N} lab budget goes to pipette tips. How much?`},{u:'n',t:(p,N)=>`${p}% of ${N} Larkfield emails need a reply today. How many?`},{u:'k',t:(p,N)=>`Larkfield pays a ${p}% deposit on a $${N}k order. How much?`}];
-  const p=pick(P),c=pick(C),N=pick([40,60,80,120,160,200,240,280,320,360,400,480,600,800]),a=N*p/100;
+ A(L){const P={1:[10,50,25,20,5,75,1],2:[15,35,75,30,40,60,12],3:[12.5,37.5,2.5,17.5,62.5,7.5]}[L];
+  const C=[{u:'n',t:(p,N)=>`${p}% of ${N} assay plates failed QC. How many failed?`},{u:'$',t:(p,N)=>`${p}% of a $${N} lab budget goes to pipette tips. How much?`},{u:'n',t:(p,N)=>`${p}% of ${N} Larkfield emails need a reply today. How many?`},{u:'k',t:(p,N)=>`Larkfield pays a ${p}% deposit on a $${N}k order. How much?`},{u:'n',t:(p,N)=>`${p}% of ${N} study samples need a re-test. How many samples?`},{u:'$',t:(p,N)=>`Travel is ${p}% of a $${N} team budget. How much is travel?`},{u:'n',t:(p,N)=>`${p}% of ${N} hours this month went to Larkfield calls. How many hours?`},{u:'k',t:(p,N)=>`Helixbright keeps ${p}% of a $${N}k contract as margin. How much?`},{u:'n',t:(p,N)=>`${p}% of ${N} freezer boxes are past their review date. How many?`},{u:'$',t:(p,N)=>`A vendor gives ${p}% back on a $${N} supply order. How much back?`},{u:'n',t:(p,N)=>`${p}% of the ${N} people on the Larkfield update list opened it. How many?`}];
+  const p=pick(P),c=pick(C),N=pick([40,60,80,120,160,200,240,280,320,360,400,480,600,800,1000,1200]),a=N*p/100;
   if(c.u==='n'?!isInt(a):!isHalf(a))return null;
   const t=N/10,U=x=>fu(x,c.u);
   return{q:c.t(p,N),a:U(a),...ch3(U(a),[[U(N*p/10),'The decimal is one place off, so this is 10 times too big.'],[U(p===10?N/5:t),p===10?'That is 20%, double what was asked.':`That is 10% of ${N}, not ${p}%.`],[U(N-a),`That is the other ${f(100-p)}%, the part left over.`],[U(a*2),`That is ${f(p*2)}%, double what was asked.`]]),
    method:[`Write ${p}% as a decimal: ${f(p/100)}.`,`Multiply: ${N} x ${f(p/100)} = ${f(a)}.`],fast:tipA(p,N)}},
  B(L){const P={1:[10,25,50,75,20],2:[15,40,60,35,80,5],3:[12.5,37.5,62.5,2.5,87.5]}[L];
-  const C=[(A,B)=>`${A} of ${B} Larkfield samples have shipped. What percent?`,(A,B)=>`${A} of ${B} lab techs are booked this sprint. What percent?`,(A,B)=>`You closed ${A} of ${B} action items. What percent?`];
+  const C=[(A,B)=>`${A} of ${B} Larkfield samples have shipped. What percent?`,(A,B)=>`${A} of ${B} lab techs are booked this sprint. What percent?`,(A,B)=>`You closed ${A} of ${B} action items. What percent?`,(A,B)=>`${A} of ${B} invoices are paid. What percent is paid?`,(A,B)=>`${A} of ${B} study sites are recruiting. What percent?`,(A,B)=>`${A} of the ${B} slides for the Larkfield review are done. What percent?`,(A,B)=>`${A} of ${B} assay runs passed on the first try. What percent?`,(A,B)=>`The team used ${A} of ${B} budgeted hours. What percent is used?`,(A,B)=>`${A} of ${B} Larkfield tickets are urgent. What percent?`];
   const p=pick(P),B=pick([8,16,20,24,40,48,60,80,120,160,200,400]),A=B*p/100;if(!isInt(A)||A<1)return null;
   const fast=FRAC[p]?`Simplify the fraction: ${A}/${B} = ${FRAC[p]}, and ${FRAC[p]} is ${f(p)}%. Learn the common ones: 1/4 = 25%, 1/5 = 20%, 1/8 = 12.5%.`:`Scale the whole to 100: ${B} x ${f(100/B)} = 100, so ${A} x ${f(100/B)} = ${f(p)}.`;
   return{q:pick(C)(A,B),a:pctTxt(p),...ch3(pctTxt(p),[[pctTxt(Math.round(B/A*100)),'Whole divided by part. The part always goes on top.'],[pctTxt(B-A),'That is the difference between the numbers, not the share.'],[pctTxt(100-p),'That is the share still left, not the share done.']]),
    method:['Percent = part / whole x 100.',`${A} / ${B} = ${f(A/B)}.`,`${f(A/B)} x 100 = ${f(p)}%.`],fast}},
- C(L){const P={1:[10,50,25,20],2:[15,30,40,5,12],3:[12.5,2.5,17.5,37.5]}[L];
+ C(L){
+  if(L===3&&Math.random()<.35){const N=pick([40,80,120,160,200,240,400]),p=pick([10,20,25,15]),t=pick([5,10,20]),b=N*(1-p/100),a=b*(1+t/100);if(!isInt(a*100))return null;const U=x=>fu(x,'k');
+   const T=pick([`A $${N}k order gets ${p}% off, then ${t}% tax is added. Total?`,`Larkfield's $${N}k invoice gets a ${p}% volume discount, then a ${t}% rush fee. Final amount?`,`A $${N}k equipment quote is cut ${p}%, then ${t}% shipping is added on top. Total?`]);
+   return{q:T,a:U(a),...ch3(U(a),[[U(N*(1-(p-t)/100)),`Netted ${p}% and ${t}% first. The ${t}% applies to the discounted price, not the original.`],[U(b),`Forgot to add the ${t}% at the end.`],[U(N*(1+t/100)),'Forgot the discount.']]),
+    method:[`After ${p}% off: ${N} x ${f(1-p/100)} = ${f(b)}.`,`Add ${t}%: ${f(b)} x ${f(1+t/100)} = ${f(a)}.`],fast:`Chain the multipliers in one go: ${N} x ${f(1-p/100)} x ${f(1+t/100)} = ${f(a)}. The order does not matter.`}}
+  const P={1:[10,50,25,20],2:[15,30,40,5,12],3:[12.5,2.5,17.5,37.5]}[L];
   const up=Math.random()<.5,p=pick(P),N=pick([40,60,80,120,160,200,240,320,400,480]),d=N*p/100,a=up?N+d:N-d,k=up?1+p/100:1-p/100;
-  const C=up?[{u:'$',t:`A $${N} reagent kit goes up ${p}%. New price?`},{u:'n',t:`The study had ${N} samples. Larkfield adds ${p}% more. New total?`}]:[{u:'k',t:`Larkfield trims a $${N}k budget by ${p}%. New budget?`},{u:'$',t:`A $${N} freezer is ${p}% off. New price?`}];
+  const C=up?[{u:'$',t:`A $${N} reagent kit goes up ${p}%. New price?`},{u:'n',t:`The study had ${N} samples. Larkfield adds ${p}% more. New total?`},{u:'$',t:`Courier fees of $${N} a month rise ${p}%. New monthly fee?`},{u:'k',t:`Larkfield grows a $${N}k contract by ${p}%. New contract value?`},{u:'n',t:`The team logged ${N} hours last month and ${p}% more this month. Hours this month?`}]:[{u:'k',t:`Larkfield trims a $${N}k budget by ${p}%. New budget?`},{u:'$',t:`A $${N} freezer is ${p}% off. New price?`},{u:'n',t:`The plan had ${N} samples, then ${p}% were cancelled. How many are left?`},{u:'$',t:`A $${N} conference ticket has a ${p}% early-bird discount. What do you pay?`},{u:'n',t:`Lab hours drop ${p}% from ${N} a month. New monthly hours?`}];
   const c=pick(C);if(c.u==='n'?!isInt(a):!isHalf(a))return null;const U=x=>fu(x,c.u);
   return{q:c.t,a:U(a),...ch3(U(a),[[U(up?N+p:N-p),`${up?'Added':'Subtracted'} ${p} as a plain number, not ${p}%.`],[U(up?N-d:N+d),`Right size, wrong direction: that is a ${up?'cut':'rise'} of ${p}%.`],[U(d),'That is only the change, not the new total.']]),
    method:[`Find the change: ${p}% of ${N} = ${f(d)}.`,`${up?'Add':'Subtract'} it: ${N} ${up?'+':'-'} ${f(d)} = ${f(a)}.`],fast:`One multiply: ${up?'a rise':'a cut'} of ${p}% leaves ${f(up?100+p:100-p)}%, so ${N} x ${f(k)} = ${f(a)}.`}},
  D(L){const P={1:[10,20,25,50],2:[15,30,40,5,75],3:[12.5,2.5,37.5,60]}[L];
   const up=Math.random()<.5,p=pick(P),O=pick([20,40,60,80,120,160,200,240,400]),d=O*p/100,N=up?O+d:O-d;if(!isInt(N)||N<=0)return null;
   const w=x=>(up?'Up ':'Down ')+f(x)+'%',ww=x=>(up?'Down ':'Up ')+f(x)+'%';
-  const C=[`Weekly assays went from ${O} to ${N}. What is the change?`,`Larkfield's open tickets went from ${O} to ${N}. Change?`,`Hours booked on the study went from ${O} to ${N}. Change?`];
+  const C=[`Weekly assays went from ${O} to ${N}. What is the change?`,`Larkfield's open tickets went from ${O} to ${N}. Change?`,`Hours booked on the study went from ${O} to ${N}. Change?`,`A kit price moved from $${O} to $${N}. Percent change?`,`Enrolled patients went from ${O} to ${N}. Percent change?`,`Monthly courier spend went from $${O}k to $${N}k. Change?`,`The team's backlog went from ${O} items to ${N}. Change?`,`Samples per run went from ${O} to ${N}. Percent change?`];
   const fr=FRAC[p]?` ${f(d)}/${O} is ${FRAC[p]}, which is ${f(p)}%.`:'';
   return{q:pick(C),a:w(p),...ch3(w(p),[[w(Math.round(d/N*100)),'Divided by the new number. Percent change always divides by where you started.'],[w(d),`Used the raw change of ${f(d)} as if it were a percent.`],[ww(p),'Right size, wrong direction.']]),
    method:[`Change = new - old = ${N} - ${O} = ${up?'':'-'}${f(d)}.`,`Divide by the old value: ${f(d)} / ${O} = ${f(d/O)}.`,`x 100 = ${f(p)}% ${up?'up':'down'}.`],fast:`Ask "what share of the starting ${O} is ${f(d)}?"${fr}`}},
  E(L){const S={1:[[10,-10],[20,-20],[50,-50],[-50,50]],2:[[20,-10],[25,-20],[10,10],[-20,25],[50,-20]],3:[[20,10,1],[20,20,1],[10,10,1],[25,20,1],[30,10,1],[50,20,1]]}[L];
   const [a,b,disc]=pick(S);
   if(disc){const tot=r2(100-(100-a)*(100-b)/100),x=(100-a)/100,y=(100-b)/100;const o=v=>f(v)+'% off';
-   return{q:`A supplier gives ${a}% off, then an extra ${b}% off at checkout. Total discount?`,a:o(tot),...ch3(o(tot),[[o(a+b),'Added the discounts. The second one only applies to the already reduced price.'],[o(Math.max(a,b)),'Counted only the bigger discount.']]),
+   const T=pick([`A supplier gives ${a}% off, then an extra ${b}% off at checkout. Total discount?`,`Larkfield negotiates ${a}% off the list price, then ${b}% off for paying early. Total discount?`,`A centrifuge is ${a}% off, and a coupon takes another ${b}% off the sale price. Total discount?`]);
+   return{q:T,a:o(tot),...ch3(o(tot),[[o(a+b),'Added the discounts. The second one only applies to the already reduced price.'],[o(Math.max(a,b)),'Counted only the bigger discount.']]),
     method:[`${a}% off means you pay ${100-a}%: x ${f(x)}.`,`Extra ${b}% off means x ${f(y)}.`,`${f(x)} x ${f(y)} = ${f(x*y)}, so you pay ${f(x*y*100)}% and save ${f(tot)}%.`],fast:`Stacked discounts: add them, then take off their product / 100. ${a} + ${b} - ${f(a*b/100)} = ${f(tot)}% off.`}}
   const net=r2(((100+a)*(100+b))/100-100),o=v=>v>0?f(v)+'% higher':v<0?f(-v)+'% lower':'No change',x=(100+a)/100,y=(100+b)/100;
   const dir=v=>(v>0?'up ':'down ')+Math.abs(v)+'%';
-  const C=[`Larkfield's budget goes ${dir(a)}, then ${dir(b)}. Net change?`,`Sample volume goes ${dir(a)}, then ${dir(b)}. Net change?`];
+  const C=[`Larkfield's budget goes ${dir(a)}, then ${dir(b)}. Net change?`,`Sample volume goes ${dir(a)}, then ${dir(b)}. Net change?`,`A reagent price goes ${dir(a)} in spring, then ${dir(b)} in fall. Net change?`,`Team headcount goes ${dir(a)}, then ${dir(b)}. Net change?`,`Study enrollment goes ${dir(a)} one month and ${dir(b)} the next. Net change?`];
   const fast=a===-b?`Up and down by the same percent always ends lower, by (${Math.abs(a)} x ${Math.abs(a)}) / 100 = ${f(a*a/100)}%.`:`Add the two changes, then add their product / 100: ${a} + ${b} + (${a} x ${b}) / 100 = ${f(net)}.`;
   return{q:pick(C),a:o(net),...ch3(o(net),[[o(a+b),'Added the percents. The second change acts on a different amount.'],[o(-net),'Right size, wrong direction.'],[o(Math.abs(a)+Math.abs(b)),'Added both sizes together.'],[o(a),'Counted only the first change.']]),
    method:[`Turn each change into a multiplier: ${dir(a)} = x ${f(x)}, ${dir(b)} = x ${f(y)}.`,`Multiply: ${f(x)} x ${f(y)} = ${f(x*y)}.`,`Compare with 1: ${o(net).toLowerCase()}.`],fast}},
  F(L){const P={1:[50,25,20,10],2:[20,25,10,50,40],3:[12.5,40,15,60,20]}[L];
   const up=Math.random()<.6,p=pick(P),O=pick([20,24,30,40,48,60,80,120,160,200]),Fv=up?O*(1+p/100):O*(1-p/100);if(!isInt(Fv)||Fv<=0)return null;
-  const C=up?[{u:'n',t:`After a ${p}% increase, the study has ${Fv} sites. How many before?`},{u:'$',t:`After a ${p}% price rise, a kit costs $${Fv}. Old price?`}]:[{u:'$',t:`After a ${p}% discount, a centrifuge costs $${Fv}. Original price?`},{u:'k',t:`Larkfield cut its budget ${p}% to $${Fv}k. What was it before?`}];
+  const C=up?[{u:'n',t:`After a ${p}% increase, the study has ${Fv} sites. How many before?`},{u:'$',t:`After a ${p}% price rise, a kit costs $${Fv}. Old price?`},{u:'n',t:`Hours grew ${p}% to ${Fv} this month. How many hours last month?`},{u:'k',t:`Larkfield's contract grew ${p}% to $${Fv}k. What was it before?`},{u:'$',t:`With ${p}% tax added, an order comes to $${Fv}. Price before tax?`}]:[{u:'$',t:`After a ${p}% discount, a centrifuge costs $${Fv}. Original price?`},{u:'k',t:`Larkfield cut its budget ${p}% to $${Fv}k. What was it before?`},{u:'n',t:`After a ${p}% drop, the backlog is ${Fv} items. How many before?`},{u:'$',t:`A sale price of $${Fv} is ${p}% off. What was the full price?`}];
   const c=pick(C),k=up?1+p/100:1-p/100,U=x=>fu(x,c.u);
   return{q:c.t,a:U(O),...ch3(U(O),[[U(up?Fv-Fv*p/100:Fv+Fv*p/100),`Took ${p}% of the final number. The ${p}% was of the original, which is ${up?'smaller':'bigger'}.`],[U(up?Fv-p:Fv+p),`${up?'Subtracted':'Added'} ${p} as a plain number, not ${p}%.`]]),
-   method:[`The final number is ${f(up?100+p:100-p)}% of the original, so final = original x ${f(k)}.`,`Undo it: ${f(Fv)} / ${f(k)} = ${f(O)}.`],fast:`Undo a change by dividing by its multiplier, never by taking ${p}% off again. Check: ${f(O)} x ${f(k)} = ${f(Fv)}.`}}
+   method:[`The final number is ${f(up?100+p:100-p)}% of the original, so final = original x ${f(k)}.`,`Undo it: ${f(Fv)} / ${f(k)} = ${f(O)}.`],fast:`Undo a change by dividing by its multiplier, never by taking ${p}% off again. Check: ${f(O)} x ${f(k)} = ${f(Fv)}.`}},
+ G(L){const F={1:[[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,10],[3,10],[7,10],[9,10]],2:[[1,8],[3,8],[5,8],[7,8],[1,20],[3,20],[7,20],[9,20],[1,25],[3,25]],3:[[1,16],[3,16],[5,16],[1,40],[3,40],[1,50],[11,20],[13,20],[7,25],[11,40]]}[L];
+  const [n,d]=pick(F),p=100*n/d,u=100/d,fr=`${n}/${d}`,P=x=>pctTxt(x);
+  const unit=n===1?`${fr} = 100 / ${d} = ${f(p)}%.`:`1/${d} = ${f(u)}%, so ${fr} = ${n} x ${f(u)} = ${f(p)}%.`;
+  if(Math.random()<.55){
+   const T=pick([`${fr} of the Larkfield samples passed QC. What percent passed?`,`Niki has finished ${fr} of her action items. What percent is that?`,`${fr} of the study budget is spent. What percent?`,`${fr} of the lab techs are on the Larkfield study. What percent?`,`A batch is ${fr} done. What percent is done?`]);
+   return{q:T,a:P(p),...ch3(P(p),[[P(n*10),`Read the top number as tens. A fraction has to be divided out: ${n} / ${d}.`],[P(100-p),`That is the part left over, ${d-n}/${d}.`],[P(u),`That is 1/${d}. You need ${n} of those.`],[P(Number(`${n}${d}`)),'Joined the two numbers into a percent.']]),
+    method:[`Divide the top by the bottom: ${n} / ${d} = ${f(n/d)}.`,`x 100 = ${f(p)}%.`],fast:`Know the unit fraction: ${unit}`}}
+  const T=pick([`${f(p)}% of the budget is travel. What fraction is that?`,`Larkfield approved ${f(p)}% of the samples. As a fraction?`,`${f(p)}% of the team is out this week. What fraction?`,`A report is ${f(p)}% written. What fraction is that?`]);
+  const alt=F.filter(([a,b])=>a*d!==n*b),near=alt.length?alt[Math.floor(Math.random()*alt.length)]:[1,3],c=[d-n,d];
+  const g=gcd(c[0],c[1]),cf=`${c[0]/g}/${c[1]/g}`,nf=`${near[0]}/${near[1]}`;
+  return{q:T,a:fr,...ch3(fr,[[cf,`That is the part left over, ${f(100-p)}%.`],[nf,`${nf} is ${f(100*near[0]/near[1])}%, not ${f(p)}%.`],[`1/${d*2}`,`That is ${f(u/2)}%, half of 1/${d}.`]]),
+   method:[`Write it over 100: ${f(p)}/100.`,`Simplify until no common factor is left: ${fr}.`],fast:`Count in unit fractions: 1/${d} = ${f(u)}%, and ${f(p)} / ${f(u)} = ${n}, so ${fr}.`}},
+ H(L){const P={1:[1,0.5,2],2:[0.25,1.5,0.1,3],3:[0.75,0.2,0.05,1.25]}[L];
+  const p=pick(P),C=[{u:'$',t:N=>`The card fee is ${p}% on a $${f(N)} invoice. How much is the fee?`},{u:'$',t:N=>`Larkfield's late fee is ${p}% of a $${f(N)} balance. How much?`},{u:'$',t:N=>`The bank charges ${p}% to convert $${f(N)}. What is the charge?`},{u:'n',t:N=>`${p}% of ${f(N)} data points are flagged as errors. How many points?`},{u:'n',t:N=>`${p}% of ${f(N)} tubes in a shipment arrived cracked. How many tubes?`},{u:'$',t:N=>`A broker takes ${p}% of a $${f(N)} contract. How much?`},{u:'$',t:N=>`Overhead is ${p}% of $${f(N)} in lab spend. How much is overhead?`}];
+  const c=pick(C),N=pick([2000,4000,8000,12000,16000,20000,40000,80000,120000,200000]),a=N*p/100;
+  if(c.u==='n'?!isInt(a):!isInt(a*100))return null;const U=x=>fu(x,c.u),one=N/100;
+  const T={1:`1% moves the decimal two places left: ${f(one)}.`,0.5:`0.5% is half of 1%: ${f(one)} / 2 = ${f(a)}.`,2:`2% is 1% doubled: ${f(one)} x 2 = ${f(a)}.`,0.25:`0.25% is a quarter of 1%: ${f(one)} / 4 = ${f(a)}.`,1.5:`1.5% is 1% plus half of it: ${f(one)} + ${f(one/2)} = ${f(a)}.`,0.1:`0.1% moves the decimal three places left: ${f(a)}.`,3:`3% is 1% times 3: ${f(one)} x 3 = ${f(a)}.`,0.75:`0.75% is three quarters of 1%: (${f(one)} / 4) x 3 = ${f(a)}.`,0.2:`0.2% is 0.1% doubled: ${f(N/1000)} x 2 = ${f(a)}.`,0.05:`0.05% is half of 0.1%: ${f(N/1000)} / 2 = ${f(a)}.`,1.25:`1.25% is 1% plus a quarter of 1%: ${f(one)} + ${f(one/4)} = ${f(a)}.`}[p];
+  return{q:c.t(N),a:U(a),...ch3(U(a),[[U(a*10),`One decimal place off, so 10 times too big. ${p}% is less than ${f(p*10)}%.`],[U(a/10),'One decimal place too far, so 10 times too small.'],[U(a*100),`Forgot to divide by 100. ${p}% means ${p} out of every 100.`]]),
+   method:[`Find 1% first: ${f(N)} / 100 = ${f(one)}.`,`Scale it: ${p} x ${f(one)} = ${f(a)}.`],fast:T}}
 };
+const TT=[4,8,12,15,16,25];
+function genX(S2){const weak=Object.keys(S2||{}).filter(k=>S2[k]>0);let a,b;
+ if(weak.length&&Math.random()<.35){[a,b]=pick(weak).split('x').map(Number);if(Math.random()<.5)[a,b]=[b,a]}
+ else{a=Math.random()<.6?pick(TT):3+Math.floor(Math.random()*13);b=3+Math.floor(Math.random()*(a===25?10:13));}
+ const P=a*b,key=Math.min(a,b)+'x'+Math.max(a,b),rev=Math.random()<.25;
+ const trick={2:'Double it.',4:`x 4 is double, then double again: ${b} → ${b*2} → ${b*4}.`,5:`x 5 is half of x 10: ${b*10} / 2 = ${b*5}.`,8:`x 8 is double three times: ${b} → ${b*2} → ${b*4} → ${b*8}.`,9:`x 9 is x 10 minus one: ${b*10} - ${b} = ${b*9}.`,10:'Add a zero.',11:`x 11 is x 10 plus one more: ${b*10} + ${b} = ${b*11}.`,12:`x 12 is x 10 plus x 2: ${b*10} + ${b*2} = ${b*12}.`,15:`x 15 is x 10 plus half of that: ${b*10} + ${b*5} = ${b*15}.`,16:`x 16 is x 8 doubled: ${b*8} x 2 = ${b*16}.`,25:`x 25 is x 100 divided by 4: ${b*100} / 4 = ${b*25}.`}[a];
+ const split=b>10?`${a} x ${b} = ${a} x 10 + ${a} x ${b-10} = ${a*10} + ${a*(b-10)} = ${P}.`:a>10?`${a} x ${b} = 10 x ${b} + ${a-10} x ${b} = ${10*b} + ${(a-10)*b} = ${P}.`:`${a} x ${b} = ${P}. Say it a few times: this one is worth knowing cold.`;
+ const fast=trick||(b>10||a>10?`Split off the 10: ${split}`:`Build it from a fact you know: ${a} x ${b-1} = ${a*(b-1)}, plus one more ${a} is ${P}.`);
+ if(rev){const q=`Warm-up: ${P} / ${a} = ?`,ans=String(b);
+  return{type:'X',L:1,key,w:1,q,a:ans,...ch3(ans,[[String(b+1),`${a} x ${b+1} = ${a*(b+1)}, not ${P}.`],[String(b-1),`${a} x ${b-1} = ${a*(b-1)}, not ${P}.`],[String(b+2),`${a} x ${b+2} = ${a*(b+2)}, not ${P}.`]]),method:[`Ask: ${a} times what is ${P}?`,`${a} x ${b} = ${P}, so the answer is ${b}.`],fast}}
+ const q=`Warm-up: ${a} x ${b} = ?`,ans=String(P);
+ return{type:'X',L:1,key,w:1,q,a:ans,...ch3(ans,[[String(a*(b+1)),`That is ${a} x ${b+1}. One step off in the table.`],[String(a*(b-1)),`That is ${a} x ${b-1}. One step off in the table.`],[String(P+10),'Off by 10. Check the tens.'],[String(P-2),'Close, but off by 2.']]),method:[split],fast}}
 function gen(type,L){for(let i=0;i<60;i++){const q=G[type](L);if(q&&q.o.length===3&&new Set(q.o).size===3)return{...q,type,L}}return gen('A',1)}
 
 // ---------- state ----------
 let S;
 function fresh(){const t={};TYPES.forEach(k=>t[k]={lvl:1,m:.5,run:0,miss:0});return{v:1,intro:false,ch:0,cc:0,chr:0,won:false,types:t,follow:[],days:{},streak:0,last:null,best:null,round:null}}
+function migrate(s){TYPES.forEach(k=>{if(!s.types[k])s.types[k]={lvl:1,m:.5,run:0,miss:0}});if(s.v2!==1){s.v2=1;s.best5=s.best;s.best=null}s.hist=s.hist||[];s.rsig=s.rsig||[];s.tt=s.tt||{};if(s.wbest===undefined)s.wbest=null;s.dn=s.dn||{};return s}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return null}
 function save(){keepData();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const prog=()=>S.won?1:clamp((S.ch*PER+Math.min(S.cc,PER))/(CH.length*PER));
 const lvlOf=t=>Math.min(S.types[t].lvl,(CH[S.ch].cap||{})[t]||3);
 
+const sigOf=q=>q.q.replace(/[\d.,]+/g,'#');
+const pkOf=q=>q.type+(q.q.match(/[\d.]+%/)||q.a.match(/[\d.]+%/)||[q.a])[0];
 function buildRound(over){
- const day=today(),unl=CH[S.ch].types,qs=[],seen=new Set();
- const add=(type,L,fu)=>{for(let i=0;i<8;i++){const q=gen(type,L);if(!seen.has(q.q)){seen.add(q.q);qs.push({...q,fu});return}}};
- if(!over)S.follow.map((x,i)=>({x,i})).filter(o=>o.x.due<=day&&unl.includes(o.x.type)).slice(0,2).forEach(o=>add(o.x.type,Math.min(o.x.lvl,lvlOf(o.x.type)),o.i));
+ const day=today(),unl=CH[S.ch].types,n=over?5:RQ,qs=[],seen=new Set(),sigs=new Set(),pks=new Set(),hist=new Set(S.hist),recent=new Set(S.rsig);
+ const add=(type,L,fu)=>{let last=null;for(let pass=0;pass<4;pass++)for(let i=0;i<25;i++){const q=gen(type,L),sg=sigOf(q),pk=pkOf(q);last=q;
+   if(seen.has(q.q))continue;if(pass<3&&sigs.has(sg))continue;if(pass<2&&(pks.has(pk)||hist.has(q.q)))continue;if(pass<1&&recent.has(sg))continue;
+   seen.add(q.q);sigs.add(sg);pks.add(pk);qs.push({...q,fu});return}
+  if(last&&!seen.has(last.q)){seen.add(last.q);qs.push({...last,fu})}};
+ if(!over)S.follow.map((x,i)=>({x,i})).filter(o=>o.x.due<=day&&unl.includes(o.x.type)).slice(0,3).forEach(o=>add(o.x.type,Math.min(o.x.lvl,lvlOf(o.x.type)),o.i));
  const prev=S.ch>0?CH[S.ch-1].types:[],nw=unl.filter(t=>!prev.includes(t));
- if(S.chr<2&&S.ch>0)nw.forEach(t=>{if(qs.length<4)add(t,lvlOf(t),null)});
- while(qs.length<5){const weak=unl.slice().sort((a,b)=>S.types[a].m-S.types[b].m)[0];const t=Math.random()<.5?weak:pick(unl);add(t,lvlOf(t),null)}
- S.round={date:day,over:!!over,qs:shuffle(qs),i:0,res:[],times:[],t0:null};save();
+ if(S.chr<2&&S.ch>0&&!over)nw.forEach(t=>{for(let k=0;k<2;k++)if(qs.length<8)add(t,lvlOf(t),null)});
+ const cnt=t=>qs.filter(q=>q.type===t).length,cap=Math.ceil(n/unl.length)+1;let guard=0;while(qs.length<n&&guard++<300){const open=unl.filter(t=>cnt(t)<cap),pool=open.length?open:unl,weak=pool.slice().sort((a,b)=>S.types[a].m-S.types[b].m)[0];const t=Math.random()<.5?weak:pick(pool);add(t,lvlOf(t),null)}
+ const warm=[];if(!over){const ks=new Set();let g=0;while(warm.length<WQ&&g++<100){const q=genX(S.tt);if(q.o.length===3&&new Set(q.o).size===3&&!ks.has(q.key)){ks.add(q.key);warm.push({...q,fu:null})}}}
+ const main=shuffle(qs);S.hist=[...S.hist,...main.map(q=>q.q)].slice(-40);S.rsig=[...main.map(sigOf),...S.rsig].slice(0,20);
+ S.round={date:day,over:!!over,qs:[...warm,...main],i:0,res:[],times:[],t0:null};save();
 }
 
 // ---------- scene ----------
@@ -258,8 +305,8 @@ function render(){
  if(!S.intro){return intro()}
  if(!r||r.date!==today()||r.i>=r.qs.length){return home()}
  const q=r.qs[r.i];
- P.innerHTML=`<div class="top"><div class="dots">${r.qs.map((_,i)=>`<i class="${i<r.i?(r.res[i]?'ok':'no'):i===r.i?'now':''}"></i>`).join('')}</div><div class="clock">${clockSvg}<span id="clk">${clockTxt()}</span></div></div>
- <div class="card in" id="card"><small>Task ${r.i+1} of ${r.qs.length}${q.fu!=null?' · follow-up':''}${r.over?' · overtime':''}</small>${q.q}</div>
+ P.innerHTML=`<div class="top"><div class="dots">${r.qs.map((x,i)=>`<i class="${x.w?'w ':''}${i<r.i?(r.res[i]?'ok':'no'):i===r.i?'now':''}"></i>`).join('')}</div><div class="clock">${clockSvg}<span id="clk">${clockTxt()}</span></div></div>
+ <div class="card in" id="card"><small>${(()=>{const sub=r.qs.filter(x=>!!x.w===!!q.w),k=r.qs.slice(0,r.i+1).filter(x=>!!x.w===!!q.w).length;return(q.w?'Warm-up ':'Task ')+k+' of '+sub.length})()}${q.fu!=null?' · follow-up':''}${r.over?' · overtime':''}</small>${q.q}</div>
  <div class="ans" id="ans">${q.o.map((o,i)=>`<button data-i="${i}">${o.trim()}</button>`).join('')}</div><div id="fb"></div>`;
  qStart=Date.now();tick=setInterval(()=>{const c=$('clk');if(c)c.textContent=clockTxt()},500);
  $('ans').onclick=e=>{const b=e.target.closest('button');if(b)answer(b,q)};
@@ -268,42 +315,46 @@ function answer(b,q){
  const r=S.round;if(r.res.length>r.i)return;const ms=Date.now()-qStart;qStart=0;stopTick();
  const ok=b.textContent===q.a.trim();r.res.push(ok);r.times.push(ms);
  const T=S.types[q.type];
- if(ok){T.run++;T.miss=0;T.m=T.m*.7+.3;if(T.run>=3&&T.lvl<3){T.lvl++;T.run=0}if(!S.won)S.cc++}
+ if(q.w){const v=S.tt[q.key]||0,nv=ok?Math.max(0,v-1):v+2;if(nv)S.tt[q.key]=nv;else delete S.tt[q.key]}
+ else if(ok){T.run++;T.miss=0;T.m=T.m*.7+.3;if(T.run>=3&&T.lvl<3){T.lvl++;T.run=0}if(!S.won)S.cc++}
  else{T.miss++;T.run=0;T.m*=.7;if(T.miss>=2&&T.lvl>1){T.lvl--;T.miss=0}}
  const day=today(),iv=[1,3,7];
- if(q.fu!=null&&S.follow[q.fu]){const x=S.follow[q.fu];if(ok){x.box++;x.due=x.box>=3?'done':addDays(day,iv[x.box])}else{x.box=0;x.due=addDays(day,1)}}
+ if(q.w){}else if(q.fu!=null&&S.follow[q.fu]){const x=S.follow[q.fu];if(ok){x.box++;x.due=x.box>=3?'done':addDays(day,iv[x.box])}else{x.box=0;x.due=addDays(day,1)}}
  else if(!ok)S.follow.push({type:q.type,lvl:q.L,box:0,due:addDays(day,1)});
  save();
  [...$('ans').children].forEach(x=>{x.disabled=true;if(x.textContent===q.a.trim())x.classList.add('right');else if(x===b)x.classList.add('wrong')});
- if(ok){buzz(25);celebrate(ms);scene()}else{buzz([15,60,15]);$('card').classList.add('wob')}
+ if(ok){buzz(25);celebrate(ms,q.w);scene()}else{buzz([15,60,15]);$('card').classList.add('wob')}
  const pickd=b.textContent,slip=!ok&&q.slip&&q.slip[pickd];
  $('fb').innerHTML=`<div class="explain ${ok?'good':'bad'}"><div class="eh">${ok?`Right! ${secs(ms)}`:`The answer is ${q.a}`}</div>${slip?`<p class="slip"><b>Your pick, ${pickd}:</b> ${slip}</p>`:''}<div class="lbl">How to work it out</div><ol>${q.method.map(x=>`<li>${x}</li>`).join('')}</ol><div class="lbl">Fastest way</div><p>${q.fast}</p></div><div style="height:10px"></div><button class="btn primary" id="nx" style="width:100%">${r.i+1<r.qs.length?'Next':'See results'}</button>`;
  $('nx').onclick=()=>{if(ok){$('card').classList.add('fly');setTimeout(next,300)}else next()};
  setTimeout(()=>{const n=$('nx');n&&n.scrollIntoView&&n.scrollIntoView({behavior:'smooth',block:'end'})},ok?650:100);
 }
-function celebrate(ms){const P=$('play'),bx=document.createElement('div');bx.className='burst';const cols=['#ff7a59','#ffd34d','#3fbf9b','#8fd3ff','#ff8fb1'];
+function celebrate(ms,wu){const P=$('play'),bx=document.createElement('div');bx.className='burst';const cols=['#ff7a59','#ffd34d','#3fbf9b','#8fd3ff','#ff8fb1'];
  for(let i=0;i<14;i++){const e=document.createElement('i'),a=Math.random()*Math.PI*2,d=50+Math.random()*60;e.style.cssText=`background:${cols[i%5]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d-20}px`;bx.appendChild(e)}
- P.appendChild(bx);const w=document.createElement('div');w.className='praise';w.textContent=ms<8000?'Quick!':pick(['Nice!','Done!','Cleared!']);P.appendChild(w);setTimeout(()=>{bx.remove();w.remove()},900)}
+ P.appendChild(bx);const w=document.createElement('div');w.className='praise';w.textContent=ms<(wu?3000:8000)?'Quick!':pick(['Nice!','Done!','Cleared!']);P.appendChild(w);setTimeout(()=>{bx.remove();w.remove()},900)}
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 function next(){const r=S.round;r.i++;save();if(r.i>=r.qs.length)finish();else render()}
 function finish(){
- const r=S.round,score=r.res.filter(Boolean).length,total=r.times.reduce((a,b)=>a+b,0),day=today();
+ const r=S.round,day=today(),I=r.qs.map((_,i)=>i),Pi=I.filter(i=>!r.qs[i].w),Wi=I.filter(i=>r.qs[i].w),sum=a=>a.reduce((x,i)=>x+r.times[i],0);
+ const n=Pi.length,score=Pi.filter(i=>r.res[i]).length,total=sum(Pi),wn=Wi.length,wscore=Wi.filter(i=>r.res[i]).length,wtotal=sum(Wi);
  S.follow=S.follow.filter(x=>x.due!=='done');
- let newBest=false,chUp=false,justWon=false;
- if(!r.over){if(S.last!==day){S.streak=S.last===addDays(day,-1)?S.streak+1:1;S.last=day}S.days[day]=score;S.chr++}
- if(score>=3&&(!S.best||total<S.best)){newBest=S.best!=null;S.best=total}
+ let newBest=false,newW=false,chUp=false,justWon=false;
+ if(!r.over){if(S.last!==day){S.streak=S.last===addDays(day,-1)?S.streak+1:1;S.last=day}S.days[day]=score;S.dn[day]=n;S.chr++}
+ if(!r.over&&n===RQ&&score>=Math.ceil(n*.6)&&(!S.best||total<S.best)){newBest=S.best!=null;S.best=total}
+ if(wn&&wscore>=wn-1&&(!S.wbest||wtotal<S.wbest)){newW=S.wbest!=null;S.wbest=wtotal}
  if(!S.won&&S.cc>=PER){if(S.ch<CH.length-1){S.ch++;S.cc=0;S.chr=0;chUp=true}else{S.won=true;justWon=true}}
- r.done={score,total,newBest,chUp,justWon};save();render();showResult(r);
+ r.done={score,n,total,wn,wscore,wtotal,newBest,newW,chUp,justWon};save();render();showResult(r);
 }
 function showResult(r){
- const d=r.done,fast=Math.min(...r.times),types={};r.qs.forEach((q,i)=>{if(r.res[i])types[q.type]=(types[q.type]||0)+1});
+ const d=r.done,n=d.n||r.qs.length,pt=r.times.filter((_,i)=>!r.qs[i].w),fast=Math.min(...pt),types={};r.qs.forEach((q,i)=>{if(r.res[i]&&!q.w)types[q.type]=(types[q.type]||0)+1});
  const top=Object.keys(types).sort((a,b)=>types[b]-types[a])[0];
- let story=pick(LINES[d.score]);if(d.chUp)story=`Chapter cleared! ${CH[S.ch].intro}`;if(d.justWon)story=WIN;
+ let story=pick(LINES[Math.floor(d.score*5/n)]);if(d.chUp)story=`Chapter cleared! ${CH[S.ch].intro}`;if(d.justWon)story=WIN;
  ov(`<div class="sheet" role="dialog" aria-label="Round result"><h2>${d.justWon?'Desk Zero!':d.chUp?'Chapter cleared':'Day done'}</h2>
- <div><span class="big">${d.score}</span><span style="font-size:22px;font-weight:900"> / 5 right</span></div>
- <div class="stats"><div><b>${secs(d.total)}</b>round time</div><div><b>${secs(d.total/r.qs.length)}</b>per task</div><div><b>${S.best?secs(S.best):'-'}</b>best round</div></div>
+ <div><span class="big">${d.score}</span><span style="font-size:22px;font-weight:900"> / ${n} right</span></div>
+ <div class="stats"><div><b>${secs(d.total)}</b>round time</div><div><b>${secs(d.total/n)}</b>per task</div><div><b>${S.best?secs(S.best):'-'}</b>best round</div></div>
+ ${d.wn?`<p style="margin:0;font-size:15px;color:var(--soft)">Warm-up: ${d.wscore} / ${d.wn} in ${secs(d.wtotal)}${S.wbest?`. Best ${secs(S.wbest)}`:''}${d.newW?'. New warm-up best!':'.'}</p>`:''}
  ${d.newBest?`<div class="badge">${bolt}<span><b>New best time!</b> ${secs(d.total)}, your fastest round yet.</span></div>`:''}
- ${d.score===5?`<div class="badge">${trophy}<span><b>Perfect day.</b> Fastest task: ${secs(fast)}.</span></div>`:''}
+ ${d.score===n?`<div class="badge">${trophy}<span><b>Perfect day.</b> Fastest task: ${secs(fast)}.</span></div>`:''}
  ${S.streak>1&&!r.over?`<div class="badge">${flame(true)}<span><b>${S.streak} days in a row.</b> Keep the flame going tomorrow.</span></div>`:''}
  <p>${story}</p>${top&&!d.chUp&&!d.justWon?`<p style="color:var(--soft);font-size:15px">Strongest today: ${TNAME[top]}.</p>`:''}
  <button class="btn primary" id="co">Clock out</button></div>`);
@@ -313,14 +364,14 @@ function home(){
  const r=S.round,doneToday=r&&r.date===today()&&r.i>=r.qs.length,P=$('play');
  if(!doneToday){buildRound(false);return render()}
  const days=[...Array(7)].map((_,i)=>addDays(today(),i-6));
- P.innerHTML=`<div class="done"><div class="card" style="transform:rotate(1deg)"><small>Out of office</small>${S.won?'Niki is on the beach. Practice rounds still keep the skills sharp.':'All done for today. Tomorrow\'s 5 tasks are waiting, along with any you missed.'}</div>
- <div class="week">${days.map(d=>{const v=S.days[d];const lab=['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()];return `<div><span style="background:${v==null?'':v>=4?'#3fbf9b':v>=2?'#ffb14a':'#ff7a59'}">${v==null?'':v}</span>${lab}</div>`}).join('')}</div>
+ P.innerHTML=`<div class="done"><div class="card" style="transform:rotate(1deg)"><small>Out of office</small>${S.won?'Niki is on the beach. Practice rounds still keep the skills sharp.':'All done for today. Tomorrow\'s warm-up and 10 tasks are waiting, along with any you missed.'}</div>
+ <div class="week">${days.map(d=>{const v=S.days[d],k=v==null?0:v/(S.dn[d]||5);const lab=['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()];return `<div><span style="background:${v==null?'':k>=.8?'#3fbf9b':k>=.4?'#ffb14a':'#ff7a59'}">${v==null?'':v}</span>${lab}</div>`}).join('')}</div>
  <p style="margin:0;color:var(--soft);font-size:15px">${S.best?`Best round: ${secs(S.best)}. `:''}${S.won?'':`${Math.max(0,PER-S.cc)} more right answers to clear this chapter.`}</p>
  <button class="btn ghost" id="ot">Overtime: 5 more tasks</button></div>`;
  $('ot').onclick=()=>{buildRound(true);render()};
 }
 function intro(){
- ov(`<div class="sheet" role="dialog" aria-label="Welcome"><h2>Meet Niki</h2><p>Niki is a project manager at Helixbright Bio, running the Larkfield Pharma account. Her desk is buried, it is raining, and her plant is wilting.</p><p>Five quick percentage tasks a day dig her out. Tap the right answer, then see how to work it out and the fastest way. The clock only counts thinking time and is just for beating your own best.</p><button class="btn primary" id="go">Start today's 5</button></div>`);
+ ov(`<div class="sheet" role="dialog" aria-label="Welcome"><h2>Meet Niki</h2><p>Niki is a project manager at Helixbright Bio, running the Larkfield Pharma account. Her desk is buried, it is raining, and her plant is wilting.</p><p>Each day starts with a 3-question times table warm-up, then 10 quick percentage tasks dig her out. Tap the right answer, then see how to work it out and the fastest way. The clock only counts thinking time and is just for beating your own best.</p><button class="btn primary" id="go">Start today</button></div>`);
  $('go').onclick=()=>{S.intro=true;save();ov('');render()};
 }
 function ov(h){$('ov').innerHTML=h?`<div class="overlay">${h}</div>`:''}
@@ -330,13 +381,13 @@ function settings(){
  ov(`<div class="sheet" role="dialog" aria-label="Settings"><h2>Settings</h2><p style="font-size:15px;color:var(--soft)">Preview a chapter (for testing). This starts a fresh round.</p><div class="chaps">${CH.map((_,i)=>`<button class="btn" data-c="${i}">${i+1}</button>`).join('')}</div>
  <button class="btn ghost" id="rs">${armed?'Tap again to erase all progress':'Reset all progress'}</button><button class="btn primary" id="cl">Close</button></div>`);
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.ch=+b.dataset.c;S.cc=0;S.chr=0;S.won=false;buildRound(false);ov('');render()});
- $('rs').onclick=()=>{if(armed){S=fresh();save();ov('');render()}else{armed=true;settings()}};
+ $('rs').onclick=()=>{if(armed){S=migrate(fresh());save();ov('');render()}else{armed=true;settings()}};
  $('cl').onclick=()=>{ov('');render()};
 }
 
-function start(d){S=(d&&d.S&&d.S.v===1)?d.S:(load()||fresh());window.claude?.hot?.snapshot?.(()=>({S}));render()}
+function start(d){S=migrate((d&&d.S&&d.S.v===1)?d.S:(load()||fresh()));window.claude?.hot?.snapshot?.(()=>({S}));render()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-let kept=false;function keepData(){if(kept)return;try{const st=navigator.storage;if(!st||!st.persist)return;st.persisted().then(p=>p||st.persist()).then(ok=>{kept=!!ok}).catch(()=>{})}catch(e){}}
+var kept=false;function keepData(){if(kept)return;try{const st=navigator.storage;if(!st||!st.persist)return;st.persisted().then(p=>p||st.persist()).then(ok=>{kept=!!ok}).catch(()=>{})}catch(e){}}
 keepData();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
