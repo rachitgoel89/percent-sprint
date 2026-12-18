@@ -101,7 +101,7 @@ header{display:flex;align-items:center;gap:10px;padding:4px 2px 8px}
 <div id="ov"></div>
 <script>
 {
-const KEY='deskzero.v1', PER=30, RQ=10, WQ=3, TYPES=['A','B','C','D','E','F','G','H'];
+const KEY='deskzero.v1', PER=30, RQS=[10,10,8,8,5], WQ=3, TYPES=['A','B','C','D','E','F','G','H'];
 const TNAME={A:'percent of a number',B:'what percent',C:'new value after a change',D:'percent change',E:'stacked changes',F:'working backward',G:'fractions and percents',H:'small percents'};
 const CH=[
  {t:'Inbox avalanche',types:['A','G'],cap:{A:1,G:1},intro:'Monday. 100 unread emails, half of them from Larkfield Pharma. Time to dig Niki out.'},
@@ -224,7 +224,7 @@ function gen(type,L){for(let i=0;i<60;i++){const q=G[type](L);if(q&&q.o.length==
 // ---------- state ----------
 let S;
 function fresh(){const t={};TYPES.forEach(k=>t[k]={lvl:1,m:.5,run:0,miss:0});return{v:1,intro:false,ch:0,cc:0,chr:0,won:false,types:t,follow:[],days:{},streak:0,last:null,best:null,round:null}}
-function migrate(s){TYPES.forEach(k=>{if(!s.types[k])s.types[k]={lvl:1,m:.5,run:0,miss:0}});if(s.v2!==1){s.v2=1;s.best5=s.best;s.best=null}s.hist=s.hist||[];s.rsig=s.rsig||[];s.tt=s.tt||{};if(s.wbest===undefined)s.wbest=null;s.dn=s.dn||{};return s}
+function migrate(s){TYPES.forEach(k=>{if(!s.types[k])s.types[k]={lvl:1,m:.5,run:0,miss:0}});if(s.v2!==1){s.v2=1;s.best5=s.best;s.best=null}if(!s.bests){s.bests={};if(s.best!=null)s.bests[10]=s.best}s.hist=s.hist||[];s.rsig=s.rsig||[];s.tt=s.tt||{};if(s.wbest===undefined)s.wbest=null;s.dn=s.dn||{};return s}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return null}
 function save(){keepData();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const prog=()=>S.won?1:clamp((S.ch*PER+Math.min(S.cc,PER))/(CH.length*PER));
@@ -232,15 +232,16 @@ const lvlOf=t=>Math.min(S.types[t].lvl,(CH[S.ch].cap||{})[t]||3);
 
 const sigOf=q=>q.q.replace(/[\d.,]+/g,'#');
 const pkOf=q=>q.type+(q.q.match(/[\d.]+%/)||q.a.match(/[\d.]+%/)||[q.a])[0];
+const rqOf=()=>S.won?5:RQS[S.ch];
 function buildRound(over){
- const day=today(),unl=CH[S.ch].types,n=over?5:RQ,qs=[],seen=new Set(),sigs=new Set(),pks=new Set(),hist=new Set(S.hist),recent=new Set(S.rsig);
+ const day=today(),unl=CH[S.ch].types,n=over?5:rqOf(),qs=[],seen=new Set(),sigs=new Set(),pks=new Set(),hist=new Set(S.hist),recent=new Set(S.rsig);
  const add=(type,L,fu)=>{let last=null;for(let pass=0;pass<4;pass++)for(let i=0;i<25;i++){const q=gen(type,L),sg=sigOf(q),pk=pkOf(q);last=q;
    if(seen.has(q.q))continue;if(pass<3&&sigs.has(sg))continue;if(pass<2&&(pks.has(pk)||hist.has(q.q)))continue;if(pass<1&&recent.has(sg))continue;
    seen.add(q.q);sigs.add(sg);pks.add(pk);qs.push({...q,fu});return}
   if(last&&!seen.has(last.q)){seen.add(last.q);qs.push({...last,fu})}};
- if(!over)S.follow.map((x,i)=>({x,i})).filter(o=>o.x.due<=day&&unl.includes(o.x.type)).slice(0,3).forEach(o=>add(o.x.type,Math.min(o.x.lvl,lvlOf(o.x.type)),o.i));
+ if(!over)S.follow.map((x,i)=>({x,i})).filter(o=>o.x.due<=day&&unl.includes(o.x.type)).slice(0,Math.min(3,Math.floor(n/2))).forEach(o=>add(o.x.type,Math.min(o.x.lvl,lvlOf(o.x.type)),o.i));
  const prev=S.ch>0?CH[S.ch-1].types:[],nw=unl.filter(t=>!prev.includes(t));
- if(S.chr<2&&S.ch>0&&!over)nw.forEach(t=>{for(let k=0;k<2;k++)if(qs.length<8)add(t,lvlOf(t),null)});
+ if(S.chr<2&&S.ch>0&&!over)nw.forEach(t=>{for(let k=0;k<2;k++)if(qs.length<Math.min(8,n-1))add(t,lvlOf(t),null)});
  const cnt=t=>qs.filter(q=>q.type===t).length,cap=Math.ceil(n/unl.length)+1;let guard=0;while(qs.length<n&&guard++<300){const open=unl.filter(t=>cnt(t)<cap),pool=open.length?open:unl,weak=pool.slice().sort((a,b)=>S.types[a].m-S.types[b].m)[0];const t=Math.random()<.5?weak:pick(pool);add(t,lvlOf(t),null)}
  const warm=[];if(!over){const ks=new Set();let g=0;while(warm.length<WQ&&g++<100){const q=genX(S.tt);if(q.o.length===3&&new Set(q.o).size===3&&!ks.has(q.key)){ks.add(q.key);warm.push({...q,fu:null})}}}
  const main=shuffle(qs);S.hist=[...S.hist,...main.map(q=>q.q)].slice(-40);S.rsig=[...main.map(sigOf),...S.rsig].slice(0,20);
@@ -340,7 +341,7 @@ function finish(){
  S.follow=S.follow.filter(x=>x.due!=='done');
  let newBest=false,newW=false,chUp=false,justWon=false;
  if(!r.over){if(S.last!==day){S.streak=S.last===addDays(day,-1)?S.streak+1:1;S.last=day}S.days[day]=score;S.dn[day]=n;S.chr++}
- if(!r.over&&n===RQ&&score>=Math.ceil(n*.6)&&(!S.best||total<S.best)){newBest=S.best!=null;S.best=total}
+ if(!r.over&&score>=Math.ceil(n*.6)&&(!S.bests[n]||total<S.bests[n])){newBest=S.bests[n]!=null;S.bests[n]=total}
  if(wn&&wscore>=wn-1&&(!S.wbest||wtotal<S.wbest)){newW=S.wbest!=null;S.wbest=wtotal}
  if(!S.won&&S.cc>=PER){if(S.ch<CH.length-1){S.ch++;S.cc=0;S.chr=0;chUp=true}else{S.won=true;justWon=true}}
  r.done={score,n,total,wn,wscore,wtotal,newBest,newW,chUp,justWon};save();render();showResult(r);
@@ -351,7 +352,7 @@ function showResult(r){
  let story=pick(LINES[Math.floor(d.score*5/n)]);if(d.chUp)story=`Chapter cleared! ${CH[S.ch].intro}`;if(d.justWon)story=WIN;
  ov(`<div class="sheet" role="dialog" aria-label="Round result"><h2>${d.justWon?'Desk Zero!':d.chUp?'Chapter cleared':'Day done'}</h2>
  <div><span class="big">${d.score}</span><span style="font-size:22px;font-weight:900"> / ${n} right</span></div>
- <div class="stats"><div><b>${secs(d.total)}</b>round time</div><div><b>${secs(d.total/n)}</b>per task</div><div><b>${S.best?secs(S.best):'-'}</b>best round</div></div>
+ <div class="stats"><div><b>${secs(d.total)}</b>round time</div><div><b>${secs(d.total/n)}</b>per task</div><div><b>${!r.over&&S.bests[n]?secs(S.bests[n]):'-'}</b>best ${n}-task round</div></div>
  ${d.wn?`<p style="margin:0;font-size:15px;color:var(--soft)">Warm-up: ${d.wscore} / ${d.wn} in ${secs(d.wtotal)}${S.wbest?`. Best ${secs(S.wbest)}`:''}${d.newW?'. New warm-up best!':'.'}</p>`:''}
  ${d.newBest?`<div class="badge">${bolt}<span><b>New best time!</b> ${secs(d.total)}, your fastest round yet.</span></div>`:''}
  ${d.score===n?`<div class="badge">${trophy}<span><b>Perfect day.</b> Fastest task: ${secs(fast)}.</span></div>`:''}
@@ -364,14 +365,14 @@ function home(){
  const r=S.round,doneToday=r&&r.date===today()&&r.i>=r.qs.length,P=$('play');
  if(!doneToday){buildRound(false);return render()}
  const days=[...Array(7)].map((_,i)=>addDays(today(),i-6));
- P.innerHTML=`<div class="done"><div class="card" style="transform:rotate(1deg)"><small>Out of office</small>${S.won?'Niki is on the beach. Practice rounds still keep the skills sharp.':'All done for today. Tomorrow\'s warm-up and 10 tasks are waiting, along with any you missed.'}</div>
+ P.innerHTML=`<div class="done"><div class="card" style="transform:rotate(1deg)"><small>Out of office</small>${S.won?'Niki is on the beach. Practice rounds still keep the skills sharp.':'All done for today. Tomorrow\'s warm-up and '+rqOf()+' tasks are waiting, along with any you missed.'}</div>
  <div class="week">${days.map(d=>{const v=S.days[d],k=v==null?0:v/(S.dn[d]||5);const lab=['S','M','T','W','T','F','S'][new Date(d+'T12:00').getDay()];return `<div><span style="background:${v==null?'':k>=.8?'#3fbf9b':k>=.4?'#ffb14a':'#ff7a59'}">${v==null?'':v}</span>${lab}</div>`}).join('')}</div>
- <p style="margin:0;color:var(--soft);font-size:15px">${S.best?`Best round: ${secs(S.best)}. `:''}${S.won?'':`${Math.max(0,PER-S.cc)} more right answers to clear this chapter.`}</p>
+ <p style="margin:0;color:var(--soft);font-size:15px">${S.bests[rqOf()]?`Best ${rqOf()}-task round: ${secs(S.bests[rqOf()])}. `:''}${S.won?'':`${Math.max(0,PER-S.cc)} more right answers to clear this chapter.`}</p>
  <button class="btn ghost" id="ot">Overtime: 5 more tasks</button></div>`;
  $('ot').onclick=()=>{buildRound(true);render()};
 }
 function intro(){
- ov(`<div class="sheet" role="dialog" aria-label="Welcome"><h2>Meet Niki</h2><p>Niki is a project manager at Helixbright Bio, running the Larkfield Pharma account. Her desk is buried, it is raining, and her plant is wilting.</p><p>Each day starts with a 3-question times table warm-up, then 10 quick percentage tasks dig her out. Tap the right answer, then see how to work it out and the fastest way. The clock only counts thinking time and is just for beating your own best.</p><button class="btn primary" id="go">Start today</button></div>`);
+ ov(`<div class="sheet" role="dialog" aria-label="Welcome"><h2>Meet Niki</h2><p>Niki is a project manager at Helixbright Bio, running the Larkfield Pharma account. Her desk is buried, it is raining, and her plant is wilting.</p><p>Each day starts with a 3-question times table warm-up, then 10 quick percentage tasks dig her out. Rounds get shorter as the tasks get harder: 8 tasks from chapter 3, 5 in the last chapter. Tap the right answer, then see how to work it out and the fastest way. The clock only counts thinking time and is just for beating your own best.</p><button class="btn primary" id="go">Start today</button></div>`);
  $('go').onclick=()=>{S.intro=true;save();ov('');render()};
 }
 function ov(h){$('ov').innerHTML=h?`<div class="overlay">${h}</div>`:''}
