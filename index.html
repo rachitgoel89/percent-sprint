@@ -186,7 +186,7 @@ function gen(type,L){for(let i=0;i<60;i++){const q=G[type](L);if(q&&q.o.length==
 let S;
 function fresh(){const t={};TYPES.forEach(k=>t[k]={lvl:1,m:.5,run:0,miss:0});return{v:1,intro:false,ch:0,cc:0,chr:0,won:false,types:t,follow:[],days:{},streak:0,last:null,best:null,round:null}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return null}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){keepData();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const prog=()=>S.won?1:clamp((S.ch*PER+Math.min(S.cc,PER))/(CH.length*PER));
 const lvlOf=t=>Math.min(S.types[t].lvl,(CH[S.ch].cap||{})[t]||3);
 
@@ -336,6 +336,8 @@ function settings(){
 
 function start(d){S=(d&&d.S&&d.S.v===1)?d.S:(load()||fresh());window.claude?.hot?.snapshot?.(()=>({S}));render()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+let kept=false;function keepData(){if(kept)return;try{const st=navigator.storage;if(!st||!st.persist)return;st.persisted().then(p=>p||st.persist()).then(ok=>{kept=!!ok}).catch(()=>{})}catch(e){}}
+keepData();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
