@@ -53,6 +53,12 @@ header{display:flex;align-items:center;gap:10px;padding:4px 2px 8px}
 .btn.ghost{background:transparent;font-size:17px;min-height:52px}
 .tip{background:var(--btn);border:2px solid var(--line);border-radius:16px;padding:12px 14px;font-size:17px}
 .tip b{color:var(--coral)}
+.explain{background:var(--btn);border:2px solid var(--line);border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.4}
+.explain.good{border-color:var(--mint)}.explain.bad{border-color:#ffb14a}
+.explain .eh{font-weight:900;font-size:19px;margin-bottom:4px}.explain.good .eh{color:var(--mint)}.explain.bad .eh{color:var(--coral)}
+.explain .lbl{font-size:12px;font-weight:900;color:var(--soft);margin-top:8px}
+.explain ol{margin:2px 0 0;padding-left:22px}.explain li{margin:1px 0}.explain p{margin:2px 0 0}
+.explain .slip{background:light-dark(#fff4e6,#3a2e24);border-radius:10px;padding:6px 10px;margin:4px 0 0}
 .burst{position:absolute;left:50%;top:60px;width:0;height:0;pointer-events:none}
 .burst i{position:absolute;width:10px;height:10px;border-radius:3px;animation:pop .7s ease-out forwards}
 @keyframes pop{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--x),var(--y)) rotate(320deg);opacity:0}}
@@ -128,40 +134,51 @@ const FRAC={5:'1/20',10:'1/10',20:'1/5',25:'1/4',50:'1/2',75:'3/4',12.5:'1/8',37
 // ---------- question generators ----------
 function choices(ans,cands){const out=[ans];for(const c of cands){if(out.length===3)break;if(c&&!out.includes(c))out.push(c)}return shuffle(out)}
 function tipA(p,N){const a=N*p/100,t=N/10;const m={10:`10% is ${N} with the decimal moved one place left: ${f(a)}.`,50:`50% is half: ${N} / 2 = ${f(a)}.`,25:`25% is a quarter: ${N} / 4 = ${f(a)}.`,20:`20% is 10% doubled: ${f(t)} x 2 = ${f(a)}.`,5:`5% is half of 10%: ${f(t)} / 2 = ${f(a)}.`,15:`10% is ${f(t)}, 5% is ${f(t/2)}, so 15% is ${f(a)}.`,35:`25% is ${f(N/4)}, 10% is ${f(t)}, together ${f(a)}.`,75:`75% is three quarters: (${N} / 4) x 3 = ${f(a)}.`,30:`10% is ${f(t)}, times 3 is ${f(a)}.`,40:`10% is ${f(t)}, times 4 is ${f(a)}.`,60:`10% is ${f(t)}, times 6 is ${f(a)}.`,12:`10% is ${f(t)}, 2% is ${f(N/50)}, together ${f(a)}.`,12.5:`12.5% is one eighth: ${N} / 8 = ${f(a)}.`,37.5:`37.5% is three eighths: (${N} / 8) x 3 = ${f(a)}.`,62.5:`62.5% is five eighths: (${N} / 8) x 5 = ${f(a)}.`,2.5:`2.5% is a quarter of 10%: ${f(t)} / 4 = ${f(a)}.`,17.5:`10% + 5% + 2.5% = ${f(t)} + ${f(t/2)} + ${f(t/4)} = ${f(a)}.`,7.5:`5% + 2.5% = ${f(t/2)} + ${f(t/4)} = ${f(a)}.`};return m[p]||`${p}% of ${N} = ${N} x ${p} / 100 = ${f(a)}.`}
+function ch3(ans,c){const o=[ans],slip={};for(const [v,t] of c){if(o.length===3)break;if(v&&!o.includes(v)){o.push(v);slip[v]=t}}return{o:shuffle(o),slip}}
 const G={
  A(L){const P={1:[10,50,25,20,5],2:[15,35,75,30,40,60,12],3:[12.5,37.5,2.5,17.5,62.5,7.5]}[L];
   const C=[{u:'n',t:(p,N)=>`${p}% of ${N} assay plates failed QC. How many failed?`},{u:'$',t:(p,N)=>`${p}% of a $${N} lab budget goes to pipette tips. How much?`},{u:'n',t:(p,N)=>`${p}% of ${N} Larkfield emails need a reply today. How many?`},{u:'k',t:(p,N)=>`Larkfield pays a ${p}% deposit on a $${N}k order. How much?`}];
   const p=pick(P),c=pick(C),N=pick([40,60,80,120,160,200,240,280,320,360,400,480,600,800]),a=N*p/100;
   if(c.u==='n'?!isInt(a):!isHalf(a))return null;
-  const t=N/10;return{q:c.t(p,N),a:fu(a,c.u),o:choices(fu(a,c.u),[fu(N*p/10,c.u),fu(p===10?N/5:t,c.u),fu(N-a,c.u),fu(a*2,c.u)]),tip:tipA(p,N)}},
+  const t=N/10,U=x=>fu(x,c.u);
+  return{q:c.t(p,N),a:U(a),...ch3(U(a),[[U(N*p/10),'The decimal is one place off, so this is 10 times too big.'],[U(p===10?N/5:t),p===10?'That is 20%, double what was asked.':`That is 10% of ${N}, not ${p}%.`],[U(N-a),`That is the other ${f(100-p)}%, the part left over.`],[U(a*2),`That is ${f(p*2)}%, double what was asked.`]]),
+   method:[`Write ${p}% as a decimal: ${f(p/100)}.`,`Multiply: ${N} x ${f(p/100)} = ${f(a)}.`],fast:tipA(p,N)}},
  B(L){const P={1:[10,25,50,75,20],2:[15,40,60,35,80,5],3:[12.5,37.5,62.5,2.5,87.5]}[L];
   const C=[(A,B)=>`${A} of ${B} Larkfield samples have shipped. What percent?`,(A,B)=>`${A} of ${B} lab techs are booked this sprint. What percent?`,(A,B)=>`You closed ${A} of ${B} action items. What percent?`];
   const p=pick(P),B=pick([8,16,20,24,40,48,60,80,120,160,200,400]),A=B*p/100;if(!isInt(A)||A<1)return null;
-  const fr=FRAC[p]?` (that is ${FRAC[p]})`:'';
-  return{q:pick(C)(A,B),a:pctTxt(p),o:choices(pctTxt(p),[pctTxt(Math.round(B/A*100)),pctTxt(B-A),pctTxt(100-p)]),tip:`Part over whole: ${A} / ${B} = ${f(p)}%${fr}.`}},
+  const fast=FRAC[p]?`Simplify the fraction: ${A}/${B} = ${FRAC[p]}, and ${FRAC[p]} is ${f(p)}%. Learn the common ones: 1/4 = 25%, 1/5 = 20%, 1/8 = 12.5%.`:`Scale the whole to 100: ${B} x ${f(100/B)} = 100, so ${A} x ${f(100/B)} = ${f(p)}.`;
+  return{q:pick(C)(A,B),a:pctTxt(p),...ch3(pctTxt(p),[[pctTxt(Math.round(B/A*100)),'Whole divided by part. The part always goes on top.'],[pctTxt(B-A),'That is the difference between the numbers, not the share.'],[pctTxt(100-p),'That is the share still left, not the share done.']]),
+   method:['Percent = part / whole x 100.',`${A} / ${B} = ${f(A/B)}.`,`${f(A/B)} x 100 = ${f(p)}%.`],fast}},
  C(L){const P={1:[10,50,25,20],2:[15,30,40,5,12],3:[12.5,2.5,17.5,37.5]}[L];
-  const up=Math.random()<.5,p=pick(P),N=pick([40,60,80,120,160,200,240,320,400,480]),d=N*p/100,a=up?N+d:N-d;
+  const up=Math.random()<.5,p=pick(P),N=pick([40,60,80,120,160,200,240,320,400,480]),d=N*p/100,a=up?N+d:N-d,k=up?1+p/100:1-p/100;
   const C=up?[{u:'$',t:`A $${N} reagent kit goes up ${p}%. New price?`},{u:'n',t:`The study had ${N} samples. Larkfield adds ${p}% more. New total?`}]:[{u:'k',t:`Larkfield trims a $${N}k budget by ${p}%. New budget?`},{u:'$',t:`A $${N} freezer is ${p}% off. New price?`}];
-  const c=pick(C);if(c.u==='n'?!isInt(a):!isHalf(a))return null;
-  return{q:c.t,a:fu(a,c.u),o:choices(fu(a,c.u),[fu(up?N+p:N-p,c.u),fu(up?N-d:N+d,c.u),fu(d,c.u)]),tip:`${p}% of ${N} is ${f(d)}, so ${N} ${up?'+':'-'} ${f(d)} = ${f(a)}.`}},
+  const c=pick(C);if(c.u==='n'?!isInt(a):!isHalf(a))return null;const U=x=>fu(x,c.u);
+  return{q:c.t,a:U(a),...ch3(U(a),[[U(up?N+p:N-p),`${up?'Added':'Subtracted'} ${p} as a plain number, not ${p}%.`],[U(up?N-d:N+d),`Right size, wrong direction: that is a ${up?'cut':'rise'} of ${p}%.`],[U(d),'That is only the change, not the new total.']]),
+   method:[`Find the change: ${p}% of ${N} = ${f(d)}.`,`${up?'Add':'Subtract'} it: ${N} ${up?'+':'-'} ${f(d)} = ${f(a)}.`],fast:`One multiply: ${up?'a rise':'a cut'} of ${p}% leaves ${f(up?100+p:100-p)}%, so ${N} x ${f(k)} = ${f(a)}.`}},
  D(L){const P={1:[10,20,25,50],2:[15,30,40,5,75],3:[12.5,2.5,37.5,60]}[L];
   const up=Math.random()<.5,p=pick(P),O=pick([20,40,60,80,120,160,200,240,400]),d=O*p/100,N=up?O+d:O-d;if(!isInt(N)||N<=0)return null;
   const w=x=>(up?'Up ':'Down ')+f(x)+'%',ww=x=>(up?'Down ':'Up ')+f(x)+'%';
   const C=[`Weekly assays went from ${O} to ${N}. What is the change?`,`Larkfield's open tickets went from ${O} to ${N}. Change?`,`Hours booked on the study went from ${O} to ${N}. Change?`];
-  return{q:pick(C),a:w(p),o:choices(w(p),[w(Math.round(d/N*100)),w(d),ww(p)]),tip:`Change over the starting value: ${f(d)} / ${O} = ${f(p)}%.`}},
+  const fr=FRAC[p]?` ${f(d)}/${O} is ${FRAC[p]}, which is ${f(p)}%.`:'';
+  return{q:pick(C),a:w(p),...ch3(w(p),[[w(Math.round(d/N*100)),'Divided by the new number. Percent change always divides by where you started.'],[w(d),`Used the raw change of ${f(d)} as if it were a percent.`],[ww(p),'Right size, wrong direction.']]),
+   method:[`Change = new - old = ${N} - ${O} = ${up?'':'-'}${f(d)}.`,`Divide by the old value: ${f(d)} / ${O} = ${f(d/O)}.`,`x 100 = ${f(p)}% ${up?'up':'down'}.`],fast:`Ask "what share of the starting ${O} is ${f(d)}?"${fr}`}},
  E(L){const S={1:[[10,-10],[20,-20],[50,-50],[-50,50]],2:[[20,-10],[25,-20],[10,10],[-20,25],[50,-20]],3:[[20,10,1],[20,20,1],[10,10,1],[25,20,1],[30,10,1],[50,20,1]]}[L];
   const [a,b,disc]=pick(S);
   if(disc){const tot=r2(100-(100-a)*(100-b)/100),x=(100-a)/100,y=(100-b)/100;const o=v=>f(v)+'% off';
-   return{q:`A supplier gives ${a}% off, then an extra ${b}% off at checkout. Total discount?`,a:o(tot),o:choices(o(tot),[o(a+b),o(Math.max(a,b))]),tip:`You pay ${100-a}%, then ${100-b}% of that: ${f(x)} x ${f(y)} = ${f(x*y)}, so ${f(tot)}% off.`}}
+   return{q:`A supplier gives ${a}% off, then an extra ${b}% off at checkout. Total discount?`,a:o(tot),...ch3(o(tot),[[o(a+b),'Added the discounts. The second one only applies to the already reduced price.'],[o(Math.max(a,b)),'Counted only the bigger discount.']]),
+    method:[`${a}% off means you pay ${100-a}%: x ${f(x)}.`,`Extra ${b}% off means x ${f(y)}.`,`${f(x)} x ${f(y)} = ${f(x*y)}, so you pay ${f(x*y*100)}% and save ${f(tot)}%.`],fast:`Stacked discounts: add them, then take off their product / 100. ${a} + ${b} - ${f(a*b/100)} = ${f(tot)}% off.`}}
   const net=r2(((100+a)*(100+b))/100-100),o=v=>v>0?f(v)+'% higher':v<0?f(-v)+'% lower':'No change',x=(100+a)/100,y=(100+b)/100;
   const dir=v=>(v>0?'up ':'down ')+Math.abs(v)+'%';
   const C=[`Larkfield's budget goes ${dir(a)}, then ${dir(b)}. Net change?`,`Sample volume goes ${dir(a)}, then ${dir(b)}. Net change?`];
-  return{q:pick(C),a:o(net),o:choices(o(net),[o(a+b),o(-net),o(Math.abs(a)+Math.abs(b)),o(a)]),tip:`Multiply the factors: ${f(x)} x ${f(y)} = ${f(x*y)}, so ${o(net).toLowerCase()}.`}},
+  const fast=a===-b?`Up and down by the same percent always ends lower, by (${Math.abs(a)} x ${Math.abs(a)}) / 100 = ${f(a*a/100)}%.`:`Add the two changes, then add their product / 100: ${a} + ${b} + (${a} x ${b}) / 100 = ${f(net)}.`;
+  return{q:pick(C),a:o(net),...ch3(o(net),[[o(a+b),'Added the percents. The second change acts on a different amount.'],[o(-net),'Right size, wrong direction.'],[o(Math.abs(a)+Math.abs(b)),'Added both sizes together.'],[o(a),'Counted only the first change.']]),
+   method:[`Turn each change into a multiplier: ${dir(a)} = x ${f(x)}, ${dir(b)} = x ${f(y)}.`,`Multiply: ${f(x)} x ${f(y)} = ${f(x*y)}.`,`Compare with 1: ${o(net).toLowerCase()}.`],fast}},
  F(L){const P={1:[50,25,20,10],2:[20,25,10,50,40],3:[12.5,40,15,60,20]}[L];
   const up=Math.random()<.6,p=pick(P),O=pick([20,24,30,40,48,60,80,120,160,200]),Fv=up?O*(1+p/100):O*(1-p/100);if(!isInt(Fv)||Fv<=0)return null;
   const C=up?[{u:'n',t:`After a ${p}% increase, the study has ${Fv} sites. How many before?`},{u:'$',t:`After a ${p}% price rise, a kit costs $${Fv}. Old price?`}]:[{u:'$',t:`After a ${p}% discount, a centrifuge costs $${Fv}. Original price?`},{u:'k',t:`Larkfield cut its budget ${p}% to $${Fv}k. What was it before?`}];
-  const c=pick(C),k=up?1+p/100:1-p/100;
-  return{q:c.t,a:fu(O,c.u),o:choices(fu(O,c.u),[fu(up?Fv-Fv*p/100:Fv+Fv*p/100,c.u),fu(up?Fv-p:Fv+p,c.u)]),tip:`${f(Fv)} is ${f(up?100+p:100-p)}% of the original, so ${f(Fv)} / ${f(k)} = ${f(O)}.`}}
+  const c=pick(C),k=up?1+p/100:1-p/100,U=x=>fu(x,c.u);
+  return{q:c.t,a:U(O),...ch3(U(O),[[U(up?Fv-Fv*p/100:Fv+Fv*p/100),`Took ${p}% of the final number. The ${p}% was of the original, which is ${up?'smaller':'bigger'}.`],[U(up?Fv-p:Fv+p),`${up?'Subtracted':'Added'} ${p} as a plain number, not ${p}%.`]]),
+   method:[`The final number is ${f(up?100+p:100-p)}% of the original, so final = original x ${f(k)}.`,`Undo it: ${f(Fv)} / ${f(k)} = ${f(O)}.`],fast:`Undo a change by dividing by its multiplier, never by taking ${p}% off again. Check: ${f(O)} x ${f(k)} = ${f(Fv)}.`}}
 };
 function gen(type,L){for(let i=0;i<60;i++){const q=G[type](L);if(q&&q.o.length===3&&new Set(q.o).size===3)return{...q,type,L}}return gen('A',1)}
 
@@ -258,8 +275,11 @@ function answer(b,q){
  else if(!ok)S.follow.push({type:q.type,lvl:q.L,box:0,due:addDays(day,1)});
  save();
  [...$('ans').children].forEach(x=>{x.disabled=true;if(x.textContent===q.a.trim())x.classList.add('right');else if(x===b)x.classList.add('wrong')});
- if(ok){buzz(25);celebrate(ms);scene();setTimeout(()=>{$('card').classList.add('fly');setTimeout(next,450)},520)}
- else{buzz([15,60,15]);$('card').classList.add('wob');$('fb').innerHTML=`<div class="tip"><b>Shortcut:</b> ${q.tip}</div><div style="height:10px"></div><button class="btn primary" id="nx" style="width:100%">Next</button>`;$('nx').onclick=next;$('nx').focus({preventScroll:true})}
+ if(ok){buzz(25);celebrate(ms);scene()}else{buzz([15,60,15]);$('card').classList.add('wob')}
+ const pickd=b.textContent,slip=!ok&&q.slip&&q.slip[pickd];
+ $('fb').innerHTML=`<div class="explain ${ok?'good':'bad'}"><div class="eh">${ok?`Right! ${secs(ms)}`:`The answer is ${q.a}`}</div>${slip?`<p class="slip"><b>Your pick, ${pickd}:</b> ${slip}</p>`:''}<div class="lbl">How to work it out</div><ol>${q.method.map(x=>`<li>${x}</li>`).join('')}</ol><div class="lbl">Fastest way</div><p>${q.fast}</p></div><div style="height:10px"></div><button class="btn primary" id="nx" style="width:100%">${r.i+1<r.qs.length?'Next':'See results'}</button>`;
+ $('nx').onclick=()=>{if(ok){$('card').classList.add('fly');setTimeout(next,300)}else next()};
+ setTimeout(()=>{const n=$('nx');n&&n.scrollIntoView&&n.scrollIntoView({behavior:'smooth',block:'end'})},ok?650:100);
 }
 function celebrate(ms){const P=$('play'),bx=document.createElement('div');bx.className='burst';const cols=['#ff7a59','#ffd34d','#3fbf9b','#8fd3ff','#ff8fb1'];
  for(let i=0;i<14;i++){const e=document.createElement('i'),a=Math.random()*Math.PI*2,d=50+Math.random()*60;e.style.cssText=`background:${cols[i%5]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d-20}px`;bx.appendChild(e)}
@@ -300,7 +320,7 @@ function home(){
  $('ot').onclick=()=>{buildRound(true);render()};
 }
 function intro(){
- ov(`<div class="sheet" role="dialog" aria-label="Welcome"><h2>Meet Niki</h2><p>Niki is a project manager at Helixbright Bio, running the Larkfield Pharma account. Her desk is buried, it is raining, and her plant is wilting.</p><p>Five quick percentage tasks a day dig her out. Tap the right answer. The clock is just for beating your own best time.</p><button class="btn primary" id="go">Start today's 5</button></div>`);
+ ov(`<div class="sheet" role="dialog" aria-label="Welcome"><h2>Meet Niki</h2><p>Niki is a project manager at Helixbright Bio, running the Larkfield Pharma account. Her desk is buried, it is raining, and her plant is wilting.</p><p>Five quick percentage tasks a day dig her out. Tap the right answer, then see how to work it out and the fastest way. The clock only counts thinking time and is just for beating your own best.</p><button class="btn primary" id="go">Start today's 5</button></div>`);
  $('go').onclick=()=>{S.intro=true;save();ov('');render()};
 }
 function ov(h){$('ov').innerHTML=h?`<div class="overlay">${h}</div>`:''}
